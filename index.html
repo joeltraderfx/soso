@@ -29,22 +29,29 @@ button.g{background:transparent;color:var(--mut);padding:4px 8px}
 .add input{width:100%}
 @media(max-width:520px){.add{grid-template-columns:1fr 1fr}}
 .done{opacity:.55}
+details.card>summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary::after{content:"▾";color:var(--mut)}
+details.card[open]>summary::after{content:"▴"}
+details.card[open]>summary{margin-bottom:10px}
 </style></head><body><main>
 <h1>Sossô</h1><div class="sub" style="margin:0">Sua assistente administrativa</div>
 <div class="sub" id="hoje"></div>
+<div class="card" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button onclick="foto.click()" style="font-size:17px;padding:12px 18px">📷 Foto da nota</button><input id="foto" type="file" accept="image/*" capture="environment" hidden onchange="lerNota(this.files[0])"><span id="fst" class="sub" style="margin:0"></span></div>
 <div id="alert"></div>
 <div class="card"><div class="stats" id="stats"></div></div>
-<div class="card"><h2>Registrar gasto (gasolina, compras, roupa…)</h2>
+<details class="card" id="dg"><summary>➕ Registrar gasto (gasolina, compras, roupa…)</summary>
 <div class="add"><input id="gn" placeholder="O que foi?"><input id="gc" list="cats" placeholder="Categoria"><input id="gd" type="date"><input id="gv" type="number" step="0.01" placeholder="Valor R$"></div><datalist id="cats"></datalist>
-<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button onclick="addG()">Adicionar gasto</button><button style="background:var(--card);color:var(--tx);border:1px solid var(--bd)" onclick="toggleH()">📊 Histórico de gastos</button></div></div>
+<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button onclick="addG()">Adicionar gasto</button><button style="background:var(--card);color:var(--tx);border:1px solid var(--bd)" onclick="toggleH()">📊 Histórico de gastos</button></div></details>
 <div id="hist"></div>
-<div class="card"><h2>Contas do mês e do próximo mês</h2><div id="list"></div></div>
-<div class="card"><h2>Adicionar despesa avulsa (laje, pedreiro, concreto…)</h2>
-<div class="add"><input id="an" placeholder="Descrição"><input id="ad" type="date"><input id="av" type="number" step="0.01" placeholder="Valor R$"><button onclick="addOne()">Adicionar</button></div></div>
-<div id="gcal"></div>
-<div class="card"><h2>Contas fixas: dia de vencimento e valor padrão</h2>
+<details class="card"><summary id="sm1">Contas deste mês</summary><div id="list"></div></details>
+<details class="card"><summary id="sm2">Contas do próximo mês</summary><div id="list2"></div></details>
+<details class="card"><summary>🧱 Adicionar despesa avulsa (laje, pedreiro, concreto…)</summary>
+<div class="add"><input id="an" placeholder="Descrição"><input id="ad" type="date"><input id="av" type="number" step="0.01" placeholder="Valor R$"><button onclick="addOne()">Adicionar</button></div></details>
+<details class="card"><summary>📅 Google Agenda</summary><div id="gcal"></div></details>
+<details class="card"><summary>⚙️ Contas fixas: dia de vencimento e valor padrão</summary>
 <div class="sub">Onde está “definir”, informe o dia de vencimento. Valor vazio = variável (você informa na conta de cada mês).</div>
-<div id="cfg"></div></div>
+<div id="cfg"></div></details>
 <script>
 const KEY='assistente-adm-v1';
 const DEF=[
@@ -82,7 +89,10 @@ const all=occ(),open=all.filter(o=>!o.paid),soon=open.filter(o=>days(o.date)<=7)
 document.getElementById('alert').innerHTML=soon.length?`<div class="card alert"><h2>Atenção: vence nos próximos 7 dias</h2>${soon.map(o=>`<div class="row"><div class="n"><b>${esc(o.name)}</b><small>${fd(o.date)}</small></div>${badge(o)}<b>${o.val==null||o.val===''?'informar valor':brl(o.val)}</b></div>`).join('')}</div>`:'';
 const cur=ym(T),mo=all.filter(o=>ym(o.date)===cur),pend=mo.filter(o=>!o.paid),sum=a=>a.reduce((s,o)=>s+(Number(o.val)||0),0);
 document.getElementById('stats').innerHTML=`<div class="stat"><small>A pagar este mês</small><b>${brl(sum(pend))}</b></div><div class="stat"><small>Já pago no mês</small><b>${brl(sum(mo.filter(o=>o.paid)))}</b></div><div class="stat"><small>Terreno</small><b>${terrenoPagas()}/50 parcelas</b></div>`+(pend.some(o=>o.val==null||o.val==='')?'<div class="sub" style="width:100%;margin:0">Há contas variáveis sem valor, o total pode estar maior.</div>':'');
-document.getElementById('list').innerHTML=all.map(o=>o.k===EDIT?edRow(o.k,o.name,o.one?ym(o.date)+'-'+String(o.date.getDate()).padStart(2,'0'):o.date.getDate(),o.val,!o.one):`<div class="row ${o.paid?'done':''}"><input type="checkbox" ${o.paid?'checked':''} onchange="pay('${o.k}',this.checked)"><div class="n"><b>${esc(o.name)}</b><small>${fd(o.date)}</small></div>${badge(o)}<input type="number" step="0.01" value="${o.val??''}" placeholder="valor" onchange="setV('${o.k}',this.value,${!!o.one})"><button class="g" onclick="edit('${o.k}')">✏️ Editar</button>${o.one?`<button class="g" onclick="delOne('${o.k}')">✕</button>`:''}</div>`).join('')+S.rec.filter(r=>!r.day).map(r=>{const k=r.id+'|nodate';return k===EDIT?edRow(k,r.name,'',r.val,true):`<div class="row"><div class="n"><b>${esc(r.name)}</b><small>dia de vencimento não definido</small></div><span class="badge warn">definir dia</span><button class="g" onclick="edit('${k}')">✏️ Editar</button></div>`}).join('');
+const rowH=o=>o.k===EDIT?edRow(o.k,o.name,o.one?ym(o.date)+'-'+String(o.date.getDate()).padStart(2,'0'):o.date.getDate(),o.val,!o.one):`<div class="row ${o.paid?'done':''}"><input type="checkbox" ${o.paid?'checked':''} onchange="pay('${o.k}',this.checked)"><div class="n"><b>${esc(o.name)}</b><small>${fd(o.date)}</small></div>${badge(o)}<input type="number" step="0.01" value="${o.val??''}" placeholder="valor" onchange="setV('${o.k}',this.value,${!!o.one})"><button class="g" onclick="edit('${o.k}')">✏️ Editar</button>${o.one?`<button class="g" onclick="delOne('${o.k}')">✕</button>`:''}</div>`;
+document.getElementById('list').innerHTML=all.filter(o=>ym(o.date)<=cur&&(ym(o.date)===cur||!o.paid)).map(rowH).join('')+S.rec.filter(r=>!r.day).map(r=>{const k=r.id+'|nodate';return k===EDIT?edRow(k,r.name,'',r.val,true):`<div class="row"><div class="n"><b>${esc(r.name)}</b><small>dia de vencimento não definido</small></div><span class="badge warn">definir dia</span><button class="g" onclick="edit('${k}')">✏️ Editar</button></div>`}).join('');
+document.getElementById('list2').innerHTML=all.filter(o=>ym(o.date)>cur).map(rowH).join('')||'<div class="sub">Nada no mês seguinte.</div>';
+sm1.textContent='Contas deste mês · '+pend.length+' a pagar';sm2.textContent='Contas do próximo mês · '+all.filter(o=>ym(o.date)>cur).length;
 document.getElementById('cfg').innerHTML=S.rec.map((r,i)=>`<div class="row"><div class="n"><b>${esc(r.name)}</b></div><label><small>dia</small> <input class="s" type="number" min="0" max="31" value="${r.day||''}" placeholder="definir" onchange="cfg(${i},'day',this.value)"></label><input type="number" step="0.01" value="${r.val??''}" placeholder="variável" onchange="cfg(${i},'val',this.value)"></div>`).join('')}
 function pay(k,v){S.paid[k]=v;save();render()}
 function setV(k,v,one){const n=v===''?null:Number(v);if(one){const o=S.one.find(x=>x.id===k);if(o)o.val=n}else S.vals[k]=n;save();render()}
@@ -136,7 +146,24 @@ function dlIcs(){const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Sosso//PT']
 evs().forEach(e=>{L.push('BEGIN:VEVENT','UID:'+e.id+'@sosso','DTSTAMP:'+ymd(T)+'T120000Z','DTSTART;VALUE=DATE:'+ymd(e.d),e.rr,'SUMMARY:'+ie(e.sum));
 ['-P7D','-P1D'].forEach(t=>L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+ie(e.sum),'TRIGGER:'+t,'END:VALARM'));L.push('END:VEVENT')});
 L.push('END:VCALENDAR');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([L.join('\r\n')],{type:'text/calendar'}));a.download='sosso-alertas.ics';a.click()}
-function drawG(){const E=evs();document.getElementById('gcal').innerHTML=`<div class="card"><h2>📅 Google Agenda</h2><div class="sub">Envie todas as contas cadastradas de uma vez, já com lembrete 7 dias e 1 dia antes. Depois, importe o arquivo no Google Agenda (calendar.google.com → Configurações → Importar).</div><button onclick="dlIcs()">Baixar alertas para o Google Agenda</button><div class="sub" style="margin-top:12px">Ou adicione conta por conta, direto no Google Agenda:</div>${E.map(e=>{const n=new Date(e.d.getFullYear(),e.d.getMonth(),e.d.getDate()+1);return `<div class="row"><div class="n"><b>${esc(e.sum)}</b></div><a href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(e.sum)}&dates=${ymd(e.d)}/${ymd(n)}&recur=${encodeURIComponent(e.rr)}" target="_blank" rel="noopener" style="color:var(--ac)">Adicionar</a></div>`}).join('')}</div>`}
+function drawG(){const E=evs();document.getElementById('gcal').innerHTML=`<div class="sub">Envie todas as contas cadastradas de uma vez, já com lembrete 7 dias e 1 dia antes. Depois, importe o arquivo no Google Agenda (calendar.google.com → Configurações → Importar).</div><button onclick="dlIcs()">Baixar alertas para o Google Agenda</button><div class="sub" style="margin-top:12px">Ou adicione conta por conta, direto no Google Agenda:</div>${E.map(e=>{const n=new Date(e.d.getFullYear(),e.d.getMonth(),e.d.getDate()+1);return `<div class="row"><div class="n"><b>${esc(e.sum)}</b></div><a href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(e.sum)}&dates=${ymd(e.d)}/${ymd(n)}&recur=${encodeURIComponent(e.rr)}" target="_blank" rel="noopener" style="color:var(--ac)">Adicionar</a></div>`}).join('')}`}
+function loadOCR(){return window.Tesseract?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=ok;s.onerror=()=>no(new Error('offline'));document.head.appendChild(s)})}
+function shrink(file){return new Promise((ok,no)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;const x=c.getContext('2d');x.filter='grayscale(1) contrast(1.4)';x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(im.src);ok(c)};im.onerror=no;im.src=URL.createObjectURL(file)})}
+function parseNota(t){const L=t.split('\n').map(s=>s.trim()).filter(Boolean),num=s=>[...s.matchAll(/(\d{1,3}(?:\.\d{3})*|\d+)[,.](\d{2})(?!\d)/g)].map(m=>Number(m[1].replace(/\./g,'')+'.'+m[2]));
+let c=[];L.forEach(l=>{if(/total|a pagar/i.test(l)&&!/sub/i.test(l))c.push(...num(l))});
+if(!c.length)L.forEach(l=>c.push(...num(l)));
+const val=c.length?Math.max(...c):null;
+let date=ym(T)+'-'+String(T.getDate()).padStart(2,'0');const m=t.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+if(m){const dt=new Date(+m[3],+m[2]-1,+m[1]);if(dt<=T&&(T-dt)/864e5<=60&&dt.getMonth()===+m[2]-1)date=m[3]+'-'+m[2]+'-'+m[1]}
+const rules=[[/posto|combust|gasolina|etanol|diesel|ipiranga|shell/i,'Gasolina'],[/farm|drog/i,'Saúde'],[/roupa|cal[cç]ad|moda|vestu|camis/i,'Roupa'],[/restaur|lanch|padaria|pizza|burger/i,'Alimentação']];
+const cat=(rules.find(r=>r[0].test(t))||[0,'Compras'])[1];
+const st=L.find(l=>l.length>=4&&l.length<=40&&(l.match(/[A-Za-zÀ-ú]/g)||[]).length/l.length>.7);
+return{val,date,cat,name:(cat==='Compras'?'Compra':cat)+(st?' – '+st:'')}}
+async function lerNota(f){if(!f)return;const st=document.getElementById('fst');foto.value='';
+try{st.textContent='Carregando leitor…';await loadOCR();st.textContent='Lendo a nota…';const c=await shrink(f);const r=await Tesseract.recognize(c,'por');const p=parseNota(r.data.text);
+gn.value=p.name;gc.value=p.cat;gd.value=p.date;gv.value=p.val==null?'':p.val.toFixed(2);document.getElementById('dg').open=true;
+st.textContent=p.val==null?'⚠️ Não achei o valor. Digite o valor e toque em Adicionar gasto.':'Li '+brl(p.val)+' em '+p.date.split('-').reverse().join('/')+' ('+p.cat+'). Confira e toque em Adicionar gasto.';gv.scrollIntoView({block:'center'})}
+catch(e){st.textContent='⚠️ Não consegui ler a foto (precisa de internet). Digite o valor manualmente.';document.getElementById('dg').open=true}}
 const _r=render;render=function(){_r();drawH();drawA();drawG()};
 render();
 </script></main></body></html>
