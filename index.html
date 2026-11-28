@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Assistente Administrativo</title>
+<title>Sossô</title>
 <style>
 :root{--bg:#f6f5f1;--card:#fff;--tx:#1f2421;--mut:#6b726d;--ac:#1d6b4f;--warn:#b45309;--bad:#b91c1c;--bd:#e3e1da;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141816;--card:#1e2421;--tx:#ecefed;--mut:#9aa39d;--ac:#4cc79a;--warn:#f0a94b;--bad:#f27f7f;--bd:#2f3733;color-scheme:dark}}
@@ -30,7 +30,7 @@ button.g{background:transparent;color:var(--mut);padding:4px 8px}
 @media(max-width:520px){.add{grid-template-columns:1fr 1fr}}
 .done{opacity:.55}
 </style></head><body><main>
-<h1>Assistente Administrativo</h1>
+<h1>Sossô</h1><div class="sub" style="margin:0">Sua assistente administrativa</div>
 <div class="sub" id="hoje"></div>
 <div id="alert"></div>
 <div class="card"><div class="stats" id="stats"></div></div>
@@ -41,6 +41,7 @@ button.g{background:transparent;color:var(--mut);padding:4px 8px}
 <div class="card"><h2>Contas do mês e do próximo mês</h2><div id="list"></div></div>
 <div class="card"><h2>Adicionar despesa avulsa (laje, pedreiro, concreto…)</h2>
 <div class="add"><input id="an" placeholder="Descrição"><input id="ad" type="date"><input id="av" type="number" step="0.01" placeholder="Valor R$"><button onclick="addOne()">Adicionar</button></div></div>
+<div id="gcal"></div>
 <div class="card"><h2>Contas fixas: dia de vencimento e valor padrão</h2>
 <div class="sub">Onde está “definir”, informe o dia de vencimento. Valor vazio = variável (você informa na conta de cada mês).</div>
 <div id="cfg"></div></div>
@@ -66,8 +67,8 @@ const T=new Date();T.setHours(0,0,0,0);
 function occ(){const out=[];
 for(let m=0;m<2;m++){const b=new Date(T.getFullYear(),T.getMonth()+m,1),last=new Date(b.getFullYear(),b.getMonth()+1,0).getDate();
 S.rec.forEach(r=>{if(!r.day)return;const k=r.id+'|'+ym(b);
-if(r.id==='terreno'&&terrenoPagas()>=50&&!S.paid[k])return;
-out.push({k,name:r.name,date:new Date(b.getFullYear(),b.getMonth(),Math.min(r.day,last)),val:S.vals[k]!==undefined?S.vals[k]:r.val,paid:!!S.paid[k]})})}
+{const n=pn(r,b);if(r.total&&r.start&&(n<1||n>r.total))return;if(!r.start&&r.id==='terreno'&&terrenoPagas()>=50&&!S.paid[k])return}
+out.push({k,name:r.name,date:new Date(b.getFullYear(),b.getMonth(),Math.min(r.day,last)),val:S.vals[k]!==undefined?S.vals[k]:r.val,paid:!!S.paid[k],est:!!r.var&&S.vals[k]===undefined,par:pn(r,b),tot:r.total})})}
 S.one.forEach(o=>out.push({k:o.id,name:o.name,date:new Date(o.date+'T00:00:00'),val:o.val,paid:!!S.paid[o.id],one:true}));
 return out.sort((a,b)=>a.date-b.date)}
 function terrenoPagas(){return Object.keys(S.paid).filter(k=>k.startsWith('terreno|')&&S.paid[k]).length}
@@ -90,9 +91,9 @@ function addOne(){const n=an.value.trim(),d=ad.value,v=av.value;if(!n||!d)return
 function delOne(k){S.one=S.one.filter(x=>x.id!==k);save();render()}
 let EDIT=null;
 function edit(k){EDIT=k;render()}
-function edRow(k,name,d,v,rec){return `<div class="row" style="flex-wrap:wrap"><input class="w" id="en" value="${esc(name)}" placeholder="Nome"><label><small>${rec?'Dia do vencimento (todo mês)':'Data'}</small><br><input id="ed" ${rec?'type="number" min="1" max="31"':'type="date"'} value="${d}"></label><label><small>Valor R$${rec?' (padrão)':''}</small><br><input id="ev" type="number" step="0.01" value="${v??''}"></label><button onclick="saveEdit('${k}')">Salvar</button><button class="g" onclick="edit(null)">Cancelar</button></div>`}
+function edRow(k,name,d,v,rec){const r=rec?S.rec.find(x=>x.id===k.split('|')[0]):null;return `<div class="row" style="flex-wrap:wrap"><input class="w" id="en" value="${esc(name)}" placeholder="Nome"><label><small>${rec?'Dia do vencimento (todo mês)':'Data'}</small><br><input id="ed" ${rec?'type="number" min="1" max="31"':'type="date"'} value="${d}"></label><label><small>Valor R$${rec?' (padrão)':''}</small><br><input id="ev" type="number" step="0.01" value="${v??''}"></label>${rec?`<label><small>Valor muda todo mês?</small><br><input type="checkbox" id="evr" ${r.var?'checked':''}></label><label><small>Nº de parcelas</small><br><input id="et" type="number" min="0" value="${r.total||''}"></label><label><small>1ª parcela (mês)</small><br><input id="es" type="month" value="${r.start||''}"></label>`:''}<button onclick="saveEdit('${k}')">Salvar</button><button class="g" onclick="edit(null)">Cancelar</button></div>`}
 function saveEdit(k){const g=i=>document.getElementById(i).value,v=g('ev')===''?null:Number(g('ev'));
-if(k.includes('|')){const r=S.rec.find(x=>x.id===k.split('|')[0]);r.name=g('en').trim()||r.name;r.day=Math.min(31,Math.max(0,Number(g('ed'))||0));r.val=v;delete S.vals[k]}
+if(k.includes('|')){const r=S.rec.find(x=>x.id===k.split('|')[0]);r.name=g('en').trim()||r.name;r.day=Math.min(31,Math.max(0,Number(g('ed'))||0));r.val=v;r.var=evr.checked;r.total=Number(et.value)||0;r.start=es.value;if(r.var&&v!==null)S.vals[k]=v;else delete S.vals[k]}
 else{const o=S.one.find(x=>x.id===k);o.name=g('en').trim()||o.name;o.date=g('ed')||o.date;o.val=v}
 EDIT=null;save();render()}
 S.gastos=S.gastos||[];let HOPEN=false;
@@ -116,6 +117,26 @@ return `<details ${i===0?'open':''} style="border-top:1px solid var(--bd);paddin
 +Object.entries(c).sort((p,q)=>q[1]-p[1]).map(([k,v])=>`<div style="margin:8px 0"><div style="display:flex;justify-content:space-between"><span>${esc(k)}</span><span>${brl(v)} <small style="color:var(--mut)">${tot?Math.round(v/tot*100):0}%</small></span></div><div style="height:6px;background:var(--bd);border-radius:4px"><div style="height:6px;width:${tot?v/tot*100:0}%;background:var(--ac);border-radius:4px"></div></div></div>`).join('')
 +'<div class="sub" style="margin:10px 0 4px">Lançamentos</div>'
 +a.sort((p,q)=>q.date.localeCompare(p.date)).map(x=>`<div class="row"><div class="n"><b>${esc(x.name)}</b><small>${x.date.split('-').reverse().slice(0,2).join('/')} · ${esc(x.cat)}</small></div><b>${brl(x.val)}</b>${x.id?`<button class="g" onclick="delG('${x.id}')">✕</button>`:''}</div>`).join('')+'</details>'}).join(''):'<div class="sub">Ainda sem gastos registrados.</div>')+'</div>'}
-const _r=render;render=function(){_r();drawH()};
+S.rec.forEach(r=>{if(r.var===undefined)r.var=['claro','cond','cpfl_ap','cpfl_ob','agua','asa'].includes(r.id);if(r.id==='terreno'&&r.total===undefined)r.total=50});
+function pn(r,b){return r.total&&r.start?(b.getFullYear()-Number(r.start.slice(0,4)))*12+b.getMonth()-(Number(r.start.slice(5,7))-1)+1:0}
+function drawA(){const all=occ(),open=all.filter(o=>!o.paid),nx=open[0],soon=open.filter(o=>days(o.date)<=7),nod=S.rec.filter(r=>!r.day);
+const msg=o=>o.est?`⚠️ Valor ainda não atualizado${o.val?' (estimado '+brl(o.val)+')':''}. Toque em Editar e informe o valor real.`:(o.val==null||o.val===''?'⚠️ Informe o valor desta conta.':'Valor: '+brl(o.val));
+let h='';
+if(nx)h+=`<div class="card" style="border-left:4px solid var(--ac)"><small>Próximo vencimento</small><h2 style="margin:2px 0">${esc(nx.name)}${nx.par?' – parcela '+nx.par+'/'+nx.tot:''}</h2><div>${fd(nx.date)} · ${badge(nx)}</div><div class="sub" style="margin:6px 0 0">${msg(nx)}</div></div>`;
+if(soon.length)h+=`<div class="card alert"><h2>Atenção: vence nos próximos 7 dias</h2>${soon.map(o=>`<div class="row"><div class="n"><b>${esc(o.name)}${o.par?' ('+o.par+'/'+o.tot+')':''}</b><small>${fd(o.date)} · ${msg(o)}</small></div>${badge(o)}</div>`).join('')}</div>`;
+if(nod.length)h+=`<div class="card alert"><h2>Sem data de vencimento</h2><div class="sub" style="margin:0">Cadastre o dia (botão Editar) para eu avisar: ${nod.map(r=>esc(r.name)).join(', ')}.</div></div>`;
+document.getElementById('alert').innerHTML=h}
+function ymd(d){return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')}
+const ie=s=>s.replace(/[\\;,]/g,m=>'\\'+m);
+function evs(){const ld=(y,m)=>new Date(y,m+1,0).getDate();return S.rec.filter(r=>r.day).map(r=>{let d;
+if(r.start&&r.total){const y=+r.start.slice(0,4),m=+r.start.slice(5,7)-1;d=new Date(y,m,Math.min(r.day,ld(y,m)))}
+else{d=new Date(T.getFullYear(),T.getMonth(),Math.min(r.day,ld(T.getFullYear(),T.getMonth())));if(d<T)d=new Date(T.getFullYear(),T.getMonth()+1,Math.min(r.day,ld(T.getFullYear(),T.getMonth()+1)))}
+return{id:r.id,d,sum:r.name+(r.val?' - '+brl(r.val):' - informar valor'),rr:'RRULE:FREQ=MONTHLY'+(r.day>28?';BYMONTHDAY=-1':'')+(r.total&&r.start?';COUNT='+r.total:'')}})}
+function dlIcs(){const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Sosso//PT'];
+evs().forEach(e=>{L.push('BEGIN:VEVENT','UID:'+e.id+'@sosso','DTSTAMP:'+ymd(T)+'T120000Z','DTSTART;VALUE=DATE:'+ymd(e.d),e.rr,'SUMMARY:'+ie(e.sum));
+['-P7D','-P1D'].forEach(t=>L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+ie(e.sum),'TRIGGER:'+t,'END:VALARM'));L.push('END:VEVENT')});
+L.push('END:VCALENDAR');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([L.join('\r\n')],{type:'text/calendar'}));a.download='sosso-alertas.ics';a.click()}
+function drawG(){const E=evs();document.getElementById('gcal').innerHTML=`<div class="card"><h2>📅 Google Agenda</h2><div class="sub">Envie todas as contas cadastradas de uma vez, já com lembrete 7 dias e 1 dia antes. Depois, importe o arquivo no Google Agenda (calendar.google.com → Configurações → Importar).</div><button onclick="dlIcs()">Baixar alertas para o Google Agenda</button><div class="sub" style="margin-top:12px">Ou adicione conta por conta, direto no Google Agenda:</div>${E.map(e=>{const n=new Date(e.d.getFullYear(),e.d.getMonth(),e.d.getDate()+1);return `<div class="row"><div class="n"><b>${esc(e.sum)}</b></div><a href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(e.sum)}&dates=${ymd(e.d)}/${ymd(n)}&recur=${encodeURIComponent(e.rr)}" target="_blank" rel="noopener" style="color:var(--ac)">Adicionar</a></div>`}).join('')}</div>`}
+const _r=render;render=function(){_r();drawH();drawA();drawG()};
 render();
 </script></main></body></html>
