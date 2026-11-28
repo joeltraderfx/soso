@@ -40,17 +40,18 @@ details.card[open]>summary{margin-bottom:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin-bottom:6px}
 .tile{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:14px;padding:12px 4px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:14px}.tile .e{font-size:30px}.tile b{font-size:13px}.tile small{font-size:11px;color:var(--mut)}.t-warn{border-color:var(--warn)}.t-bad{border-color:var(--bad)}.t-ok{border-color:var(--ac)}
 .sec{margin:16px 0 8px}
+select{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:6px 8px}.add select{width:100%}
 </style></head><body><div id="sheet" style="display:none;position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);align-items:flex-end;justify-content:center" onclick="if(event.target===this)closeS()"><div style="background:var(--card);color:var(--tx);width:100%;max-width:720px;max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))"><div style="text-align:right"><button class="g" onclick="closeS()" style="font-size:16px">✕ Fechar</button></div><div id="sb"></div></div></div><main>
 <h1>Sossô</h1><div class="sub" style="margin:0">Sua assistente administrativa</div>
 <div class="sub" id="hoje"></div>
 <div id="dash"></div>
-<div class="card" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button onclick="foto.click()" style="font-size:17px;padding:12px 18px">📷 Foto da nota</button><input id="foto" type="file" accept="image/*" capture="environment" hidden onchange="lerNota(this.files[0])"><span id="fst" class="sub" style="margin:0"></span></div>
+<div class="card" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button onclick="foto.click()" style="font-size:17px;padding:12px 18px">📷 Foto da nota</button><button onclick="voz()" style="font-size:17px;padding:12px 18px">🎤 Falar gasto</button><input id="foto" type="file" accept="image/*" capture="environment" hidden onchange="lerNota(this.files[0])"><span id="fst" class="sub" style="margin:0"></span></div>
 <div id="alert"></div>
 <div id="tiles"></div>
 <div class="card"><div class="stats" id="stats"></div></div>
 <details class="card" id="dg"><summary>➕ Registrar gasto (gasolina, compras, roupa…)</summary>
 <div class="add"><input id="gn" placeholder="O que foi?"><input id="gc" list="cats" placeholder="Categoria"><input id="gd" type="date"><input id="gv" type="number" step="0.01" placeholder="Valor R$"></div><datalist id="cats"></datalist>
-<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button onclick="addG()">Adicionar gasto</button><button style="background:var(--card);color:var(--tx);border:1px solid var(--bd)" onclick="toggleH()">📊 Histórico de gastos</button></div></details>
+<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><select id="gw" onchange="S.user=this.value;save()"><option>Joel</option><option>Mirela</option></select><button onclick="addG()">Adicionar gasto</button><button style="background:var(--card);color:var(--tx);border:1px solid var(--bd)" onclick="toggleH()">📊 Histórico de gastos</button></div></details>
 <div id="hist"></div>
 <details class="card"><summary id="sm1">Contas deste mês</summary><div id="list"></div></details>
 <details class="card"><summary id="sm2">Contas do próximo mês</summary><div id="list2"></div></details>
@@ -116,7 +117,7 @@ else{const o=S.one.find(x=>x.id===k);o.name=g('en').trim()||o.name;o.date=g('ed'
 EDIT=null;save();render()}
 S.gastos=S.gastos||[];let HOPEN=false;
 gd.value=ym(T)+'-'+String(T.getDate()).padStart(2,'0');
-function addG(){const n=gn.value.trim(),c=gc.value.trim()||'Outros',d=gd.value,v=Number(gv.value);if(!d||!v)return;S.gastos.push({id:'g'+Date.now(),name:n||c,cat:c,date:d,val:v});gn.value=gv.value='';save();HOPEN=true;render()}
+function addG(){const n=gn.value.trim(),c=gc.value.trim()||'Outros',d=gd.value,v=Number(gv.value);if(!d||!v)return;S.gastos.push({id:'g'+Date.now(),name:n||c,cat:c,date:d,val:v,who:gw.value});gn.value=gv.value='';save();HOPEN=true;render()}
 function delG(id){S.gastos=S.gastos.filter(x=>x.id!==id);save();render()}
 function toggleH(){HOPEN=!HOPEN;render()}
 function drawH(){
@@ -124,17 +125,17 @@ const cats=['Gasolina','Compras','Roupa','Alimentação','Saúde','Lazer','Outro
 S.gastos.forEach(g=>{if(!cats.includes(g.cat))cats.push(g.cat)});
 document.getElementById('cats').innerHTML=cats.map(c=>`<option value="${esc(c)}">`).join('');
 const el=document.getElementById('hist');if(!HOPEN){el.innerHTML='';return}
-const it=S.gastos.map(g=>({m:g.date.slice(0,7),cat:g.cat,name:g.name,date:g.date,val:g.val,id:g.id}));
+const it=S.gastos.map(g=>({m:g.date.slice(0,7),cat:g.cat,name:g.name,date:g.date,val:g.val,id:g.id,who:g.who}));
 Object.keys(S.paid).filter(k=>S.paid[k]&&k.includes('|')).forEach(k=>{const [id,m]=k.split('|'),r=S.rec.find(x=>x.id===id);if(!r)return;const v=S.vals[k]!==undefined?S.vals[k]:r.val;it.push({m,cat:'Contas fixas',name:r.name,date:m+'-'+String(Math.min(r.day||1,28)).padStart(2,'0'),val:Number(v)||0})});
 S.one.filter(o=>S.paid[o.id]).forEach(o=>it.push({m:o.date.slice(0,7),cat:'Obra / avulsas',name:o.name,date:o.date,val:Number(o.val)||0}));
 const by={};it.forEach(x=>(by[x.m]=by[x.m]||[]).push(x));
 const ms=Object.keys(by).sort().reverse();
 el.innerHTML='<div class="card"><h2>Histórico de gastos</h2><div class="sub">Inclui os gastos registrados acima e as contas que você marcou como pagas.</div>'+(ms.length?ms.map((m,i)=>{
 const a=by[m],tot=a.reduce((s,x)=>s+x.val,0),c={};a.forEach(x=>c[x.cat]=(c[x.cat]||0)+x.val);const [y,mm]=m.split('-');
-return `<details ${i===0?'open':''} style="border-top:1px solid var(--bd);padding:8px 0"><summary style="cursor:pointer"><b style="text-transform:capitalize">${new Date(y,mm-1,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}</b> — <b>${brl(tot)}</b></summary>`
+return `<details ${i===0?'open':''} style="border-top:1px solid var(--bd);padding:8px 0"><summary style="cursor:pointer"><b style="text-transform:capitalize">${new Date(y,mm-1,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}</b> — <b>${brl(tot)}</b></summary>`+pw(a)
 +Object.entries(c).sort((p,q)=>q[1]-p[1]).map(([k,v])=>`<div style="margin:8px 0"><div style="display:flex;justify-content:space-between"><span>${esc(k)}</span><span>${brl(v)} <small style="color:var(--mut)">${tot?Math.round(v/tot*100):0}%</small></span></div><div style="height:6px;background:var(--bd);border-radius:4px"><div style="height:6px;width:${tot?v/tot*100:0}%;background:var(--ac);border-radius:4px"></div></div></div>`).join('')
 +'<div class="sub" style="margin:10px 0 4px">Lançamentos</div>'
-+a.sort((p,q)=>q.date.localeCompare(p.date)).map(x=>`<div class="row"><div class="n"><b>${esc(x.name)}</b><small>${x.date.split('-').reverse().slice(0,2).join('/')} · ${esc(x.cat)}</small></div><b>${brl(x.val)}</b>${x.id?`<button class="g" onclick="delG('${x.id}')">✕</button>`:''}</div>`).join('')+'</details>'}).join(''):'<div class="sub">Ainda sem gastos registrados.</div>')+'</div>'}
++a.sort((p,q)=>q.date.localeCompare(p.date)).map(x=>`<div class="row"><div class="n"><b>${esc(x.name)}</b><small>${x.date.split('-').reverse().slice(0,2).join('/')} · ${esc(x.cat)}${x.who?' · '+x.who:''}</small></div><b>${brl(x.val)}</b>${x.id?`<button class="g" onclick="delG('${x.id}')">✕</button>`:''}</div>`).join('')+'</details>'}).join(''):'<div class="sub">Ainda sem gastos registrados.</div>')+'</div>'}
 S.rec.forEach(r=>{if(r.var===undefined)r.var=['claro','cond','cpfl_ap','cpfl_ob','agua','asa'].includes(r.id);if(r.id==='terreno'&&r.total===undefined)r.total=50});
 function pn(r,b){return r.total&&r.start?(b.getFullYear()-Number(r.start.slice(0,4)))*12+b.getMonth()-(Number(r.start.slice(5,7))-1)+1:0}
 function drawA(){const all=occ(),open=all.filter(o=>!o.paid),nx=open[0],soon=open.filter(o=>days(o.date)<=7),nod=S.rec.filter(r=>!r.day);
@@ -173,6 +174,26 @@ gn.value=p.name;gc.value=p.cat;gd.value=p.date;gv.value=p.val==null?'':p.val.toF
 st.textContent=p.val==null?'⚠️ Não achei o valor. Digite o valor e toque em Adicionar gasto.':'Li '+brl(p.val)+' em '+p.date.split('-').reverse().join('/')+' ('+p.cat+'). Confira e toque em Adicionar gasto.';gv.scrollIntoView({block:'center'})}
 catch(e){st.textContent='⚠️ Não consegui ler a foto (precisa de internet). Digite o valor manualmente.';document.getElementById('dg').open=true}}
 [{id:'claro_tv',name:'Claro TV',day:0,val:null,var:true},{id:'gas',name:'Gás',day:0,val:null,var:true}].forEach(d=>{if(!S.rec.some(r=>r.id===d.id))S.rec.push(d)});
+S.entradas=S.entradas||[];S.user=S.user||'Joel';gw.value=S.user;
+const INC={Curso:'🎓',Mentoria:'🧠',Trading:'📈','Doação':'🎁',Outras:'➕'};
+function whoSel(id,sel){return `<select id="${id}" onchange="S.user=this.value;save()">${['Joel','Mirela'].map(n=>`<option ${n===(sel||S.user)?'selected':''}>${n}</option>`).join('')}</select>`}
+const pw=a=>{const w={};a.forEach(x=>{if(x.who)w[x.who]=(w[x.who]||0)+x.val});const k=Object.keys(w);return k.length?'<div class="sub">'+k.map(n=>n+' '+brl(w[n])).join(' · ')+'</div>':''};
+function addI(c){const v=Number(iv.value);if(!v)return;S.entradas.push({id:'e'+Date.now(),name:idn.value.trim()||c,src:c,date:idt.value||ym(T)+'-'+String(T.getDate()).padStart(2,'0'),val:v,who:iw.value});save();render()}
+function delI(id){S.entradas=S.entradas.filter(x=>x.id!==id);save();render()}
+function parseVoz(t){const x=t.toLowerCase(),exp=/gasto|gastei|paguei|compra|comprei/.test(x),inc=!exp&&/recebi|ganhei|entrada|entrou|doa[cç][aã]o|mentoria|curso|trading|lucro/.test(x);
+const re=/(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?/g;let m;const c=[];
+while((m=re.exec(x))){const a=x.slice(Math.max(0,m.index-4),m.index),b=x.slice(m.index+m[0].length,m.index+m[0].length+8);c.push({v:Number(m[1].replace(/\./g,'')+'.'+(m[2]||'0')),p:/r\$/.test(a)||/^\s*reais/.test(b)})}
+const p=c.filter(o=>o.p),L=p.length?p:c,val=L.length?Math.max(...L.map(o=>o.v)):null;
+const rules=[[/gasolina|combust|posto|etanol|abasteci/,'Gasolina'],[/roupa|cal[cç]ado|sapato|camisa|tênis/,'Roupa'],[/farm[aá]cia|rem[eé]dio|m[eé]dico|sa[uú]de/,'Saúde'],[/restaurante|lanche|padaria|pizza|comida|almo[cç]o|jantar|a[cç]ougue/,'Alimentação'],[/mercado|supermercado|compra|feira|mantimento/,'Compras']];
+const cat=(rules.find(r=>r[0].test(x))||[0,'Outros'])[1],src=/mentoria/.test(x)?'Mentoria':/curso/.test(x)?'Curso':/trading|lucro|opera/.test(x)?'Trading':/doa/.test(x)?'Doação':'Outras';
+return{val,inc,cat,src,who:/mirela/.test(x)?'Mirela':/joel/.test(x)?'Joel':S.user,date:ym(T)+'-'+String(T.getDate()).padStart(2,'0'),name:inc?(src==='Outras'?t.slice(0,40):src):(cat==='Outros'?t.slice(0,40):cat)}}
+function voz(){const R=window.SpeechRecognition||window.webkitSpeechRecognition,st=document.getElementById('fst');
+if(!R){st.textContent='⚠️ Este navegador não reconhece voz. Use o Chrome (Android) ou o Safari (iPhone).';return}
+const r=new R();r.lang='pt-BR';r.interimResults=false;st.textContent='🎤 Ouvindo… fale agora';
+r.onresult=e=>{const t=e.results[0][0].transcript;SHEET={t:'voz',d:Object.assign(parseVoz(t),{txt:t})};st.textContent='';render()};
+r.onerror=e=>{st.textContent='⚠️ Não consegui ouvir ('+e.error+'). Verifique a permissão do microfone.'};
+r.onend=()=>{if(st.textContent.startsWith('🎤'))st.textContent='Não ouvi nada. Toque no 🎤 e tente de novo.'};r.start()}
+function okVoz(){const d=SHEET.d,w=vw.value;if(d.inc)S.entradas.push({id:'e'+Date.now(),name:d.name,src:d.src,date:d.date,val:d.val,who:w});else S.gastos.push({id:'g'+Date.now(),name:d.name,cat:d.cat,date:d.date,val:d.val,who:w});save();SHEET=null;render()}
 const LAB={terreno:'Terreno',aluguel:'Aluguel',claro:'Claro Empresa',claro_tv:'Claro TV',gas:'Gás',cpfl_ap:'Energia (apto)',cpfl_ob:'Energia (obra)',agua:'Água',asa:'Internet',cond:'Condomínio'};
 const ICON={terreno:'🏞️',aluguel:'🏠',claro:'📱',claro_tv:'📺',gas:'🔥',cpfl_ap:'💡',cpfl_ob:'🏗️',agua:'💧',asa:'🌐',cond:'🏢',Gasolina:'⛽',Compras:'🛒',Roupa:'👕','Alimentação':'🍽️','Saúde':'💊'};
 let SHEET=null;
@@ -181,18 +202,21 @@ function tileRec(r){if(!r.day)return{cls:'warn',txt:'definir dia'};const all=occ
 if(o&&o.paid){const p=all.find(x=>x.k===r.id+'|'+nx);return{cls:'ok',txt:'✅ pago'+(p?' · próx. dia '+p.date.getDate():'')}}
 if(!o)return{cls:'',txt:'dia '+r.day};const n=days(o.date);
 return{cls:n<0?'bad':n<=7?'warn':'',txt:(n<0?'atrasada':n===0?'vence hoje':'vence dia '+o.date.getDate())+' · '+(o.est?'⚠ atualizar valor':brl(o.val))}}
-function drawD(){const cur=ym(T),tot=hItems().filter(x=>x.m===cur).reduce((s,x)=>s+x.val,0),pt=occ().filter(o=>!o.paid&&ym(o.date)===cur).reduce((s,o)=>s+(Number(o.val)||0),0);
-document.getElementById('dash').innerHTML=`<div class="hero" onclick="HOPEN=true;render();document.getElementById('hist').scrollIntoView({behavior:'smooth'})"><div class="ic">💲</div><div><small style="text-transform:capitalize">Gasto do mês · ${T.toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}</small><b>${brl(tot)}</b><small>Ainda a pagar neste mês: ${brl(pt)}</small></div></div>`;
-document.getElementById('tiles').innerHTML=`<h2 class="sec">Contas</h2><div class="grid">${S.rec.map(r=>{const s=tileRec(r);return `<button class="tile t-${s.cls}" onclick="openS('rec','${r.id}')"><span class="e">${ICON[r.id]||'💳'}</span><b>${esc(LAB[r.id]||r.name)}</b><small>${s.txt}</small></button>`}).join('')}</div><h2 class="sec">Gastos do dia a dia</h2><div class="grid">${['Gasolina','Compras','Roupa','Alimentação','Saúde'].map(c=>{const t=S.gastos.filter(g=>g.cat===c&&g.date.slice(0,7)===cur).reduce((s,g)=>s+g.val,0);return `<button class="tile" onclick="openS('cat','${c}')"><span class="e">${ICON[c]}</span><b>${c}</b><small>${brl(t)}</small></button>`}).join('')}</div>`}
+function drawD(){const cur=ym(T),ent=S.entradas.filter(e=>e.date.slice(0,7)===cur).reduce((s,e)=>s+e.val,0),tot=hItems().filter(x=>x.m===cur).reduce((s,x)=>s+x.val,0),pt=occ().filter(o=>!o.paid&&ym(o.date)===cur).reduce((s,o)=>s+(Number(o.val)||0),0);
+document.getElementById('dash').innerHTML=`<div class="hero" onclick="HOPEN=true;render();document.getElementById('hist').scrollIntoView({behavior:'smooth'})"><div class="ic">💲</div><div><small style="text-transform:capitalize">Gasto do mês · ${T.toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}</small><b>${brl(tot)}</b><small>Ainda a pagar neste mês: ${brl(pt)}</small><br><small>💰 Entradas ${brl(ent)} · Saldo ${brl(ent-tot)}</small></div></div>`;
+document.getElementById('tiles').innerHTML=`<h2 class="sec">Contas</h2><div class="grid">${S.rec.map(r=>{const s=tileRec(r);return `<button class="tile t-${s.cls}" onclick="openS('rec','${r.id}')"><span class="e">${ICON[r.id]||'💳'}</span><b>${esc(LAB[r.id]||r.name)}</b><small>${s.txt}</small></button>`}).join('')}</div><h2 class="sec">Gastos do dia a dia</h2><div class="grid">${['Gasolina','Compras','Roupa','Alimentação','Saúde'].map(c=>{const t=S.gastos.filter(g=>g.cat===c&&g.date.slice(0,7)===cur).reduce((s,g)=>s+g.val,0);return `<button class="tile" onclick="openS('cat','${c}')"><span class="e">${ICON[c]}</span><b>${c}</b><small>${brl(t)}</small></button>`}).join('')}</div><h2 class="sec">💰 Entradas de dinheiro</h2><div class="grid">${Object.keys(INC).map(c=>{const t=S.entradas.filter(e=>e.src===c&&e.date.slice(0,7)===cur).reduce((s,e)=>s+e.val,0);return `<button class="tile" onclick="openS('inc','${c}')"><span class="e">${INC[c]}</span><b>${c}</b><small>${brl(t)}</small></button>`}).join('')}</div>`}
 function openS(t,id){SHEET={t,id};EDIT=null;render()}
 function closeS(){SHEET=null;EDIT=null;render()}
-function addS(c){const v=Number(sv.value);if(!v)return;S.gastos.push({id:'g'+Date.now(),name:sn.value.trim()||c,cat:c,date:ym(T)+'-'+String(T.getDate()).padStart(2,'0'),val:v});save();render()}
+function addS(c){const v=Number(sv.value);if(!v)return;S.gastos.push({id:'g'+Date.now(),name:sn.value.trim()||c,cat:c,date:ym(T)+'-'+String(T.getDate()).padStart(2,'0'),val:v,who:sw.value});save();render()}
 const mrow=o=>`<div class="row ${o.paid?'done':''}"><input type="checkbox" ${o.paid?'checked':''} onchange="pay('${o.k}',this.checked)"><div class="n"><b>${ym(o.date)===ym(T)?'Este mês':'Próximo mês'}</b><small>${fd(o.date)}${o.par?' · parcela '+o.par+'/'+o.tot:''}${o.est?' · ⚠ atualizar valor':''}</small></div>${badge(o)}<input type="number" step="0.01" value="${o.val??''}" placeholder="valor" onchange="setV('${o.k}',this.value,false)"></div>`;
 function drawS(){const sh=document.getElementById('sheet');if(!SHEET){sh.style.display='none';return}sh.style.display='flex';let h='';
 if(SHEET.t==='rec'){const r=S.rec.find(x=>x.id===SHEET.id),cur=ym(T),nx=ym(new Date(T.getFullYear(),T.getMonth()+1,1)),os=occ().filter(o=>o.k===r.id+'|'+cur||o.k===r.id+'|'+nx),k=r.id+'|'+(r.day?cur:'nodate');
 h=`<h2>${ICON[r.id]||'💳'} ${esc(LAB[r.id]||r.name)}</h2>`+(EDIT===k?edRow(k,r.name,r.day||'',r.val,true):(os.map(mrow).join('')||'<div class="sub">Sem data de vencimento. Toque em Editar e informe o dia.</div>')+`<button style="margin-top:10px" onclick="edit('${k}')">✏️ Editar dia e valor</button>`)}
+else if(SHEET.t==='inc'){const c=SHEET.id,all=S.entradas.filter(e=>e.src===c),cur=ym(T),mine=all.filter(e=>e.date.slice(0,7)===cur).sort((a,b)=>b.date.localeCompare(a.date)),sm=a=>a.reduce((s,e)=>s+e.val,0),bm={};all.forEach(e=>{const m=e.date.slice(0,7);bm[m]=(bm[m]||0)+e.val});
+h=`<h2>${INC[c]} ${c}</h2><div class="sub">Neste mês: <b>${brl(sm(mine))}</b> · Total: ${brl(sm(all))}</div><div class="add" style="grid-template-columns:1fr 1fr"><input id="idn" placeholder="Descrição (opcional)"><input id="iv" type="number" step="0.01" placeholder="Valor R$"><input id="idt" type="date" value="${cur}-${String(T.getDate()).padStart(2,'0')}">${whoSel('iw')}</div><button style="margin:10px 0" onclick="addI('${c}')">Adicionar entrada</button>`+mine.map(e=>`<div class="row"><div class="n"><b>${esc(e.name)}</b><small>${e.date.split('-').reverse().slice(0,2).join('/')}${e.who?' · '+e.who:''}</small></div><b>${brl(e.val)}</b><button class="g" onclick="delI('${e.id}')">✕</button></div>`).join('')+(Object.keys(bm).length?'<div class="sub" style="margin-top:12px">Mês a mês</div>'+Object.keys(bm).sort().reverse().map(m=>`<div class="row"><div class="n">${m.split('-').reverse().join('/')}</div><b>${brl(bm[m])}</b></div>`).join(''):'')}
+else if(SHEET.t==='voz'){const d=SHEET.d;h=`<h2>🎤 Entendi</h2><div class="sub">“${esc(d.txt)}”</div>`+(d.val==null?'<div class="sub">⚠️ Não entendi o valor. Diga assim: “mercado gasto 350 reais”.</div>':`<div class="row"><div class="n"><b>${d.inc?(INC[d.src]||'💰')+' Entrada · '+d.src:(ICON[d.cat]||'🧾')+' '+d.cat}</b><small>${esc(d.name)}</small></div><b>${brl(d.val)}</b></div><div style="margin:10px 0">Quem: ${whoSel('vw',d.who)}</div><button onclick="okVoz()">✅ Confirmar</button>`)+' <button class="g" onclick="closeS()">Cancelar</button>'}
 else{const c=SHEET.id,mine=S.gastos.filter(g=>g.cat===c&&g.date.slice(0,7)===ym(T)).sort((a,b)=>b.date.localeCompare(a.date));
-h=`<h2>${ICON[c]} ${c}</h2><div class="sub">Neste mês: <b>${brl(mine.reduce((s,g)=>s+g.val,0))}</b></div><div class="add" style="grid-template-columns:1fr 1fr auto"><input id="sn" placeholder="Descrição (opcional)"><input id="sv" type="number" step="0.01" placeholder="Valor R$"><button onclick="addS('${c}')">Adicionar</button></div>`+mine.map(g=>`<div class="row"><div class="n"><b>${esc(g.name)}</b><small>${g.date.split('-').reverse().slice(0,2).join('/')}</small></div><b>${brl(g.val)}</b><button class="g" onclick="delG('${g.id}')">✕</button></div>`).join('')}
+h=`<h2>${ICON[c]} ${c}</h2><div class="sub">Neste mês: <b>${brl(mine.reduce((s,g)=>s+g.val,0))}</b></div><div class="add" style="grid-template-columns:1fr 1fr auto"><input id="sn" placeholder="Descrição (opcional)"><input id="sv" type="number" step="0.01" placeholder="Valor R$"><button onclick="addS('${c}')">Adicionar</button></div><div style="margin:8px 0">Quem: ${whoSel('sw')}</div>`+mine.map(g=>`<div class="row"><div class="n"><b>${esc(g.name)}</b><small>${g.date.split('-').reverse().slice(0,2).join('/')}${g.who?' · '+g.who:''}</small></div><b>${brl(g.val)}</b><button class="g" onclick="delG('${g.id}')">✕</button></div>`).join('')}
 document.getElementById('sb').innerHTML=h}
 const _r=render;render=function(){_r();drawH();drawA();drawG();drawD();drawS()};
 render();
